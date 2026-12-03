@@ -31,6 +31,25 @@ def health_check():
     }
 
 
+@app.get("/health/database")
+def database_health():
+    try:
+        from backend.app.database import test_database_connection
+
+        test_database_connection()
+
+        return {
+            "status": "healthy",
+            "database": "connected"
+        }
+
+    except Exception:
+        return {
+            "status": "unhealthy",
+            "database": "disconnected"
+        }
+
+
 # Connect patient APIs
 app.include_router(patient_router)
 app.include_router(prescription_router)
