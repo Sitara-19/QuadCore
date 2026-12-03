@@ -1,0 +1,80 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>MediBridge AI</title>
+</head>
+<body>
+    <h1>MediBridge AI</h1>
+    <h3>Voice-Based Healthcare System</h3>
+
+    <button onclick="startRecording()">Start Recording</button>
+    <button onclick="stopRecording()">Stop Recording</button>
+
+    <h3>Patient Speech:</h3>
+    <p id="status">Click Start Recording</p>
+
+    <h3>Translated English Text:</h3>
+    <p id="result"></p>
+
+    <script>
+        let recognition;
+        let finalText = "";
+
+        const SpeechRecognition =
+            window.SpeechRecognition ||
+            window.webkitSpeechRecognition;
+
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.lang = "kn-IN";
+            recognition.continuous = true;
+            recognition.interimResults = true;
+
+            recognition.onresult = function(event) {
+                finalText = "";
+
+                for (let i = 0; i < event.results.length; i++) {
+                    finalText += event.results[i][0].transcript + " ";
+                }
+
+                document.getElementById("status").innerText = finalText;
+            };
+
+            recognition.onend = function() {
+                translateText();
+            };
+        }
+
+        function startRecording() {
+            finalText = "";
+            document.getElementById("status").innerText = "Listening...";
+            document.getElementById("result").innerText = "";
+            recognition.start();
+        }
+
+        function stopRecording() {
+            if (recognition) recognition.stop();
+        }
+
+        async function translateText() {
+            if (!finalText.trim()) return;
+
+            try {
+                const response = await fetch(
+                    "http://127.0.0.1:8002/translate?text=" +
+                    encodeURIComponent(finalText.trim())
+                );
+
+                const data = await response.json();
+
+                document.getElementById("result").innerText =
+                    data.english_text || data.error;
+            } catch (error) {
+                document.getElementById("result").innerText =
+                    "Translation failed: " + error.message;
+            }
+        }
+    </script>
+</body>
+</html>
