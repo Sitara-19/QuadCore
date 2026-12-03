@@ -1,4 +1,4 @@
-# MediScribe AI: Backend (Part 4)
+﻿# MediScribe AI: Backend (Part 4)
 
 FastAPI + SQLAlchemy + PostgreSQL/SQLite. Holds the data, the doctor queue, and the **drug-safety engine**.
 Decision support only: the doctor confirms everything.
@@ -15,7 +15,7 @@ Open **http://localhost:8000/docs** for interactive API docs (click *Authorize* 
 
 With PostgreSQL + pgvector: `docker compose up --build`
 
-Demo logins (auto-created): `nurse1/nurse123` · `doctor1/doctor123` · `admin/admin123`
+Demo logins (auto-created): `nurse1/nurse123` ┬╖ `doctor1/doctor123` ┬╖ `admin/admin123`
 
 Tests: `pytest -q`
 
@@ -65,3 +65,15 @@ so keep the local rules as the main source and use RxNorm only for name -> code 
 - pgvector: add `embedding = mapped_column(Vector(768))` on `Visit` (pip `pgvector`) for "similar past cases" search
 - FHIR export: map `Patient`, `Visit`, `Medication` to FHIR `Patient`, `Encounter`, `MedicationRequest`
 - Move the secret key and passwords to real secrets before any deployment
+
+---
+
+## Frontend – React + Vite
+
+The frontend is maintained in the root project directory.
+
+- Framework: React
+- Build tool: Vite
+- Source code: `src/`
+- Dependencies and scripts: `package.json`
+
