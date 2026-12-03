@@ -18,7 +18,7 @@ app = FastAPI(
 @app.get("/")
 def home():
     return {
-        "message": "Welcome to MediScribe AI!",
+        "message": "Welcome to MediScribe AI!!",
         "status": "Backend is running successfully"
     }
 
