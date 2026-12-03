@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+python-multipart
+python-dotenv
+pydantic
+pillow
+opencv-python-headless
+numpy
+requests
+google-genai
+paddlepaddle==3.2.0
+paddleocr==3.2.0
