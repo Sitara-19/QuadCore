@@ -1,0 +1,360 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediScribe AI | Prescription Scanner</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fb;color:#172033;font-family:Arial,sans-serif}
+header{background:#102a43;color:white;padding:24px 7%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header h1{margin:0;font-size:25px}
+header p{margin:6px 0 0;color:#cbd8e5}
+main{max-width:1050px;margin:35px auto;padding:0 18px}
+.card{background:white;border:1px solid #e1e7ef;border-radius:15px;padding:24px;margin-bottom:20px;box-shadow:0 4px 15px #102a4310}
+h2{margin-top:0;font-size:21px}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.option{border:1px solid #dce4ee;border-radius:12px;padding:20px;text-align:center}
+.option .symbol{font-size:36px}
+button,.upload-label{border:0;border-radius:8px;padding:12px 18px;background:#1264a3;color:white;font-weight:bold;cursor:pointer;display:inline-block;margin:6px 3px}
+button.secondary{background:#e8eef5;color:#18344d}
+button:disabled{opacity:.5;cursor:not-allowed}
+input[type=file]{display:none}
+video,img.preview{width:100%;max-height:430px;object-fit:contain;background:#101820;border-radius:10px;margin-top:12px}
+video{display:none}
+.preview{display:none}
+.actions{text-align:center;margin-top:12px}
+.status{padding:13px;border-radius:8px;background:#edf4fa;margin-top:15px;white-space:pre-wrap}
+.warning{background:#fff4df;color:#784b00}
+.success{background:#e8f7ed;color:#176336}
+.error{background:#fdecec;color:#8b2020}
+.result-item{border:1px solid #e0e7ef;border-radius:10px;padding:15px;margin:12px 0}
+.result-item p{margin:7px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.small{color:#617286;font-size:13px}
+#results{display:none}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f6f9;padding:12px;border-radius:8px;max-height:350px;overflow:auto}
+@media(max-width:650px){.options,.grid{grid-template-columns:1fr}header{padding:20px}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>✚ MediScribe AI</h1>
+    <p>Smart Prescription Digitization</p>
+  </div>
+  <div>Prescription OCR & Drug Normalization</div>
+</header>
+
+<main>
+<section class="card">
+  <h2>Scan Your Prescription</h2>
+  <p class="small">Choose an existing prescription image or capture one using your camera.</p>
+
+  <div class="options">
+    <div class="option">
+      <div class="symbol">📁</div>
+      <h3>Upload Prescription</h3>
+      <p class="small">Select JPG, PNG or WEBP from your device.</p>
+      <label class="upload-label" for="fileInput">Choose Image</label>
+      <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp">
+    </div>
+
+    <div class="option">
+      <div class="symbol">📷</div>
+      <h3>Scan with Camera</h3>
+      <p class="small">Use your mobile or laptop camera.</p>
+      <button id="openCamera">Open Camera</button>
+      <button id="capture" class="secondary" disabled>Capture Photo</button>
+      <button id="closeCamera" class="secondary" disabled>Close Camera</button>
+    </div>
+  </div>
+
+  <video id="video" autoplay playsinline></video>
+  <canvas id="canvas" hidden></canvas>
+  <img id="preview" class="preview" alt="Prescription preview">
+
+  <div id="selectedName" class="small"></div>
+
+  <div class="actions">
+    <label><input id="allowPoor" type="checkbox"> Allow processing even if image quality is poor</label>
+    <br>
+    <button id="process" disabled>Process Prescription</button>
+  </div>
+
+  <div id="status" class="status">Waiting for prescription image.</div>
+</section>
+
+<section id="results" class="card">
+  <h2>Prescription Analysis Results</h2>
+  <div id="summary"></div>
+  <h3>Extracted Medicines</h3>
+  <div id="medicines"></div>
+  <h3>Warnings and Review Information</h3>
+  <div id="warnings"></div>
+  <details>
+    <summary>View complete API response</summary>
+    <pre id="raw"></pre>
+  </details>
+</section>
+
+<section class="card">
+  <h3>Important Medical Safety Notice</h3>
+  <p class="small">This application is a prescription digitization prototype. OCR and AI extraction can make mistakes. All medicine names, strengths, dosage instructions and RxNorm matches must be checked by a qualified clinician or pharmacist before clinical use. Never use this application alone to decide or change medication.</p>
+</section>
+</main>
+
+<script>
+const fileInput = document.getElementById("fileInput");
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const preview = document.getElementById("preview");
+const processButton = document.getElementById("process");
+const statusBox = document.getElementById("status");
+const selectedName = document.getElementById("selectedName");
+
+let selectedFile = null;
+let cameraStream = null;
+
+function showStatus(message, type="") {
+    statusBox.textContent = message;
+    statusBox.className = "status " + type;
+}
+
+function selectImage(file) {
+    if (!file) return;
+
+    const allowed = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowed.includes(file.type)) {
+        showStatus("Unsupported file. Please choose JPG, PNG or WEBP.", "error");
+        return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+        showStatus("Image exceeds the 10 MB upload limit.", "error");
+        return;
+    }
+
+    selectedFile = file;
+    preview.src = URL.createObjectURL(file);
+    preview.style.display = "block";
+    selectedName.textContent = "Selected image: " + file.name;
+    processButton.disabled = false;
+    document.getElementById("results").style.display = "none";
+    showStatus("Image selected. You can now process the prescription.", "success");
+}
+
+fileInput.addEventListener("change", () => {
+    if (fileInput.files.length) {
+        stopCamera();
+        selectImage(fileInput.files[0]);
+    }
+});
+
+async function openCamera() {
+    try {
+        stopCamera();
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: "environment" } },
+            audio: false
+        });
+
+        video.srcObject = cameraStream;
+        video.style.display = "block";
+        preview.style.display = "none";
+
+        document.getElementById("capture").disabled = false;
+        document.getElementById("closeCamera").disabled = false;
+        showStatus("Camera is ready. Position the prescription clearly.");
+    } catch (error) {
+        showStatus("Camera could not be opened. Allow camera permission and try again. " + error.message, "error");
+    }
+}
+
+function stopCamera() {
+    if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+    }
+
+    video.srcObject = null;
+    video.style.display = "none";
+    document.getElementById("capture").disabled = true;
+    document.getElementById("closeCamera").disabled = true;
+}
+
+document.getElementById("openCamera").addEventListener("click", openCamera);
+document.getElementById("closeCamera").addEventListener("click", stopCamera);
+
+document.getElementById("capture").addEventListener("click", () => {
+    if (!cameraStream) return;
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    const context = canvas.getContext("2d");
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    canvas.toBlob(blob => {
+        if (!blob) {
+            showStatus("Could not capture image. Please try again.", "error");
+            return;
+        }
+
+        const file = new File([blob], "camera_prescription.jpg", {
+            type: "image/jpeg"
+        });
+
+        selectImage(file);
+        stopCamera();
+    }, "image/jpeg", 0.92);
+});
+
+processButton.addEventListener("click", async () => {
+    if (!selectedFile) return;
+
+    processButton.disabled = true;
+    document.getElementById("results").style.display = "none";
+    showStatus("Processing prescription. Please wait...");
+
+    const formData = new FormData();
+    formData.append("file", selectedFile);
+    formData.append(
+        "allow_poor_quality",
+        document.getElementById("allowPoor").checked ? "true" : "false"
+    );
+
+    try {
+        const response = await fetch("/api/scan", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json();
+
+        document.getElementById("results").style.display = "block";
+
+        if (!response.ok) {
+            showStatus(
+                "API error (" + response.status + "): " +
+                (data.detail || JSON.stringify(data)),
+                "error"
+            );
+            return;
+        }
+
+        if (data.status === "needs_clearer_image") {
+            showStatus(
+                "Image quality is too poor. Please upload a clearer image or explicitly choose to continue.",
+                "warning"
+            );
+        } else {
+            showStatus(
+                "Prescription processed successfully. Please review all extracted details.",
+                "success"
+            );
+        }
+
+        renderResults(data);
+
+    } catch (error) {
+        showStatus(
+            "Could not connect to the prescription API. Check that your backend is running. " + error.message,
+            "error"
+        );
+    } finally {
+        processButton.disabled = !selectedFile;
+    }
+});
+
+function renderResults(data) {
+    const summary = document.getElementById("summary");
+    const medicines = document.getElementById("medicines");
+    const warnings = document.getElementById("warnings");
+
+    summary.innerHTML = `
+        <p><b>Status:</b> ${escapeHTML(data.status || "Unknown")}</p>
+        <p><b>Request ID:</b> ${escapeHTML(data.request_id || "Not available")}</p>
+        <p><b>Human review required:</b> ${data.needs_human_review === true ? "Yes" : "Check API response"}</p>
+        <p><b>OCR text:</b></p>
+        <pre>${escapeHTML(data.ocr_text || data.message || "No OCR text returned.")}</pre>
+    `;
+
+    medicines.innerHTML = "";
+
+    if (Array.isArray(data.medicines) && data.medicines.length) {
+        data.medicines.forEach((medicine, index) => {
+            const item = document.createElement("div");
+            item.className = "result-item";
+
+            const fields = [
+                ["Brand", medicine.brand_name],
+                ["Generic", medicine.generic_name],
+                ["Strength", medicine.strength],
+                ["Dosage", medicine.dosage],
+                ["Frequency", medicine.frequency],
+                ["Duration", medicine.duration],
+                ["Route", medicine.route],
+                ["RxNorm code", medicine.rxnorm_code],
+                ["RxNorm status", medicine.rxnorm_status],
+                ["Brand mapping", medicine.brand_mapping_source]
+            ];
+
+            item.innerHTML = `<b>Medicine ${index + 1}</b>`;
+
+            fields.forEach(([label, value]) => {
+                const p = document.createElement("p");
+                p.textContent = label + ": " + (value || "Not identified");
+                item.appendChild(p);
+            });
+
+            const uncertain = document.createElement("p");
+            uncertain.textContent = "Uncertain fields: " +
+                ((medicine.uncertain_fields || []).join(", ") || "None reported");
+            item.appendChild(uncertain);
+
+            const review = document.createElement("p");
+            review.textContent = "Human review: " +
+                (medicine.needs_human_review ? "Required" : "Check manually");
+            item.appendChild(review);
+
+            medicines.appendChild(item);
+        });
+    } else {
+        medicines.textContent = "No medicines were extracted. Please check the image and API response.";
+    }
+
+    warnings.innerHTML = "";
+    const warningList = [
+        ...(data.warnings || []),
+        ...(data.review_reasons || [])
+    ];
+
+    if (warningList.length) {
+        warningList.forEach(warning => {
+            const p = document.createElement("p");
+            p.textContent = "• " + warning;
+            warnings.appendChild(p);
+        });
+    } else {
+        warnings.textContent = "No warnings returned. Manual review is still recommended.";
+    }
+
+    document.getElementById("raw").textContent = JSON.stringify(data, null, 2);
+}
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+window.addEventListener("beforeunload", stopCamera);
+</script>
+</body>
+</html>
