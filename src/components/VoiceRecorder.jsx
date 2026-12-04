@@ -6,7 +6,6 @@ import {
   Pause,
   Play,
   Trash2,
-  RotateCcw,
   AudioLines,
 } from 'lucide-react'
 
@@ -145,8 +144,10 @@ export default function VoiceRecorder({ onRecordingComplete }) {
   }
 
   const deleteRecording = () => {
-    if (mediaRecorderRef.current?.state !== 'inactive') {
-      mediaRecorderRef.current?.stop()
+    const recorder = mediaRecorderRef.current
+    if (recorder && recorder.state !== 'inactive') {
+      recorder.onstop = null
+      recorder.stop()
     }
 
     clearTimer()
@@ -158,6 +159,7 @@ export default function VoiceRecorder({ onRecordingComplete }) {
     }
 
     chunksRef.current = []
+    onRecordingComplete?.(null)
     setAudioUrl('')
     setDuration(0)
     setStatus('idle')

@@ -26,7 +26,7 @@ export default function PatientBrief() {
           from the Doctor Dashboard.
         </p>
         <button
-          onClick={() => navigate('/doctor-dashboard')}
+          onClick={() => navigate('/dashboard')}
           className="mt-5 rounded-lg bg-teal-600 px-5 py-2 text-white hover:bg-teal-700"
         >
           Back to Dashboard

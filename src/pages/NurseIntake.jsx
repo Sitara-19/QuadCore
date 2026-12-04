@@ -4,6 +4,7 @@ import PatientDetailsForm from '../components/forms/PatientDetailsForm'
 import VoiceRecorder from '../components/VoiceRecorder'
 import CameraCapture from '../components/CameraCapture'
 import { addPatient } from '../features/patient-queue/patientStorage'
+import VoiceTranscription from '../components/VoiceTranscription'
 
 function generatePatientId() {
   return `P${Date.now()}`
@@ -15,6 +16,7 @@ export default function NurseIntake() {
   const [capturedImage, setCapturedImage] = useState(null)
   const [message, setMessage] = useState('')
   const [savedPatient, setSavedPatient] = useState(null)
+  const [voiceSymptoms, setVoiceSymptoms] = useState('')
 
   const handleSave = (data) => {
     setPatientDetails(data)
@@ -43,7 +45,9 @@ export default function NurseIntake() {
       gender: patientDetails.gender || 'Not specified',
       phone: patientDetails.phone || '',
       bloodGroup: patientDetails.bloodGroup || '',
-      symptoms: patientDetails.symptoms.trim(),
+      symptoms: (
+  voiceSymptoms || patientDetails.symptoms
+).trim(),
       time: new Date().toLocaleTimeString([], {
         hour: '2-digit',
         minute: '2-digit',
@@ -94,6 +98,9 @@ export default function NurseIntake() {
       </div>
 
       <PatientDetailsForm onSubmit={handleSave} />
+      <VoiceTranscription
+  onTranscript={setVoiceSymptoms}
+/>
 
       {patientDetails && (
         <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-green-800">

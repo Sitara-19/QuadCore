@@ -72,7 +72,7 @@ export default function PatientDetailsForm({ onSubmit }) {
           </Field>
 
           <Field label="Phone Number">
-            <input name="phone" type="tel" value={formData.phone} onChange={handleChange}
+            <input name="phone" type="tel" maxLength="15" value={formData.phone} onChange={handleChange}
               placeholder="Enter phone number" className={inputStyle} />
           </Field>
 
@@ -94,7 +94,7 @@ export default function PatientDetailsForm({ onSubmit }) {
 
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
           <Field label="Temperature (°C)">
-            <input name="temperature" type="number" step="0.1" value={formData.temperature}
+            <input name="temperature" type="number" step="0.1" min="30" max="45" value={formData.temperature}
               onChange={handleChange} placeholder="e.g. 37.0" className={inputStyle} />
           </Field>
 
@@ -104,7 +104,7 @@ export default function PatientDetailsForm({ onSubmit }) {
           </Field>
 
           <Field label="Pulse (bpm)">
-            <input name="pulse" type="number" value={formData.pulse}
+            <input name="pulse" type="number" min="20" max="250" value={formData.pulse}
               onChange={handleChange} placeholder="e.g. 72" className={inputStyle} />
           </Field>
 

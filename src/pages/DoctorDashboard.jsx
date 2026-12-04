@@ -1,6 +1,6 @@
 
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { updatePatientStatus } from '../features/patient-queue/patientStorage'
 import {
   Users,
@@ -29,7 +29,8 @@ const priorityStyles = {
 }
 
 export default function DoctorDashboard() {
-  const [search, setSearch] = useState('')
+  const [searchParams] = useSearchParams()
+  const [search, setSearch] = useState(searchParams.get('search') || '')
   const [priorityFilter, setPriorityFilter] = useState('All')
   const [statusFilter, setStatusFilter] = useState('All')
 
@@ -50,15 +51,27 @@ useEffect(() => {
   }
 }, [])
 
+
+  const handleStatusChange = (patientId, newStatus) => {
+  try {
+    updatePatientStatus(patientId, newStatus)
+    setPatientList(getAllPatients())
+  } catch (error) {
+    alert(error.message)
+  }
+}
   const filteredPatients = useMemo(() => {
     return [...patientList]
       .filter((patient) => {
-        const searchText = search.toLowerCase()
+        const searchText = search.trim().toLowerCase()
+        const name = String(patient.name || '').toLowerCase()
+        const id = String(patient.id || '').toLowerCase()
+        const symptoms = String(patient.symptoms || '').toLowerCase()
 
         const matchesSearch =
-          patient.name.toLowerCase().includes(searchText) ||
-          patient.id.toLowerCase().includes(searchText) ||
-          patient.symptoms.toLowerCase().includes(searchText)
+          name.includes(searchText) ||
+          id.includes(searchText) ||
+          symptoms.includes(searchText)
 
         const matchesPriority =
           priorityFilter === 'All' ||
@@ -252,9 +265,19 @@ useEffect(() => {
                     {patient.time}
                   </td>
 
-                  <td className="px-5 py-4 text-slate-600">
-                    {patient.status}
-                  </td>
+                  <td className="px-4 py-4">
+  <select
+    value={patient.status || 'Waiting'}
+    onChange={(e) =>
+      handleStatusChange(patient.id, e.target.value)
+    }
+    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 outline-none focus:border-teal-500"
+  >
+    <option value="Waiting">Waiting</option>
+    <option value="In Consultation">In Consultation</option>
+    <option value="Completed">Completed</option>
+  </select>
+</td>
 
                   <td className="px-5 py-4">
                     <span

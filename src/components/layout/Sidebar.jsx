@@ -17,9 +17,14 @@ const navigation = [
   { name: 'Nurse Intake', path: '/intake', icon: ClipboardList },
   { name: 'Patient Brief', path: '/patient-brief', icon: FileText },
   { name: 'Prescription Review', path: '/prescription-review', icon: Pill },
+  {
+  name: 'Prescription History',
+  path: '/prescription-history',
+  icon: FileText,
+},
 ]
 
-export default function Sidebar() {
+export default function Sidebar({ onNavigate }) {
   return (
     <aside className="flex h-screen w-64 shrink-0 flex-col bg-slate-950 text-white">
       <div className="flex items-center gap-3 border-b border-slate-800 px-6 py-6">
@@ -42,6 +47,7 @@ export default function Sidebar() {
             <NavLink
               key={path}
               to={path}
+              onClick={onNavigate}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${
                   isActive

@@ -43,7 +43,7 @@ export function addPatient(patient) {
     window.dispatchEvent(new Event('mediscribe-patients-updated'))
   } catch (error) {
     console.error('Could not save patient:', error)
-    throw new Error('Patient could not be saved in this browser.')
+    throw new Error('Patient could not be saved in this browser.', { cause: error })
   }
 
   return patient
@@ -89,7 +89,7 @@ export function updatePatientStatus(patientId, newStatus) {
     )
   } catch (error) {
     console.error('Could not update patient status:', error)
-    throw new Error('Patient status could not be updated.')
+    throw new Error('Patient status could not be updated.', { cause: error })
   }
 
   return updatedPatient

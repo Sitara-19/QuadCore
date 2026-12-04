@@ -6,6 +6,7 @@ import DoctorDashboard from './pages/DoctorDashboard'
 import NurseIntake from './pages/NurseIntake'
 import PatientBrief from './pages/PatientBrief'
 import PrescriptionReview from './pages/PrescriptionReview'
+import PrescriptionHistory from './pages/PrescriptionHistory'
 
 function App() {
   return (
@@ -17,8 +18,11 @@ function App() {
           <Route path="/intake" element={<NurseIntake />} />
           <Route path="/patient-brief" element={<PatientBrief />} />
           <Route path="/prescription-review" element={<PrescriptionReview />} />
+          <Route path="/prescription-history" element={<PrescriptionHistory />} />
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Route>
       </Routes>
+
     </BrowserRouter>
   )
 }
